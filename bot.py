@@ -10,6 +10,9 @@ import pymupdf
 from aiogram.types import BufferedInputFile
 import zipfile
 import io
+from aiogram.types import CallbackQuery, ReplyKeyboardRemove
+from print_layout import make_a4_4
+
 
 load_dotenv()
 
@@ -29,7 +32,7 @@ async def start(message: Message):
         "🏷️ Поддержка термопринтеров\n"
         "🔍 Проверка QR и штрихкодов\n\n"
         "📎 Отправьте файл или выберите действие в меню.",
-        reply_markup=main_keyboard
+        reply_markup=ReplyKeyboardRemove()
     )
 
 
@@ -56,7 +59,8 @@ async def notify_files(message, user_id):
         f"🗂 ZIP-архивов: {zip_count}\n"
         f"📦 Всего файлов: {len(files)}\n\n"
         "Можете отправить ещё файлы "
-        "или выбрать формат печати."
+        "или выбрать формат печати.",
+        reply_markup=main_keyboard
     )
 
 
@@ -113,9 +117,11 @@ def extract_pdfs(data):
     return pdf_files
 
 
-@dp.message(F.text == "📑 Объединить PDF", F.chat.type == "private")
-async def merge_pdf(message: Message):
-    user_id = message.from_user.id
+async def merge_pdf(
+    message: Message,
+    user_id,
+    four_per_page=False
+    ):
     files = user_files.get(user_id, [])
 
     if not files:
@@ -149,9 +155,17 @@ async def merge_pdf(message: Message):
                         result.insert_pdf(pdf)
                         pdf_count += 1
 
+            if four_per_page:
+                data, page_count = make_a4_4(result)
+                filename = "SmartBot_A4_4.pdf"
+            else:
+                data = result.tobytes()
+                page_count = len(result)
+                filename = "SmartBot_накладные.pdf"
+
             output = BufferedInputFile(
-                result.tobytes(),
-                filename="SmartBot_накладные.pdf"
+                data,
+                filename=filename
             )
 
             await message.answer_document(
@@ -160,7 +174,7 @@ async def merge_pdf(message: Message):
                     "✅ Обработка завершена!\n\n"
                     f"📁 Загружено файлов: {len(batch)}\n"
                     f"📄 PDF-документов: {pdf_count}\n"
-                    f"📑 Страниц: {len(result)}"
+                    f"📑 Страниц: {page_count}"
                 )
             )
 
@@ -174,7 +188,44 @@ async def merge_pdf(message: Message):
         await message.answer(
             "❌ Не удалось обработать файлы."
         )
+processing_users = set()
 
+
+@dp.callback_query(F.data.in_({"merge_pdf", "a4_4"}))
+async def merge_callback(callback: CallbackQuery):
+    user_id = callback.from_user.id
+
+    if not isinstance(callback.message, Message):
+        await callback.answer("Сообщение недоступно.")
+        return
+
+    if user_id in processing_users:
+        await callback.answer("Файлы уже обрабатываются.")
+        return
+
+    processing_users.add(user_id)
+
+    try:
+        await callback.answer()
+        await merge_pdf(
+        callback.message,
+        user_id,
+        four_per_page=callback.data == "a4_4"
+        )   
+    finally:
+        processing_users.discard(user_id)
+
+
+@dp.callback_query(F.data.in_({
+    "a4_4", "a4_8", "a4_9",
+    "a4_thermal", "thermal",
+    "split_pdf", "check_codes", "settings"
+}))
+async def future_features(callback: CallbackQuery):
+    await callback.answer(
+        "Функция пока в разработке.",
+        show_alert=True
+    )
 
 async def main():
     print("SmartBot запущен!")

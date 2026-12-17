@@ -1,23 +1,23 @@
-from aiogram.types import ReplyKeyboardMarkup, KeyboardButton
+from aiogram.types import InlineKeyboardMarkup, InlineKeyboardButton
 
-main_keyboard = ReplyKeyboardMarkup(
-    keyboard=[
+main_keyboard = InlineKeyboardMarkup(
+    inline_keyboard=[
         [
-            KeyboardButton(text="📄 Формат А4"),
-            KeyboardButton(text="🏷️ Термопринтер")
+            InlineKeyboardButton(text="4 на 1 лист (A4)", callback_data="a4_4"),
+            InlineKeyboardButton(text="8 на 1 лист (A4)", callback_data="a4_8"),
+            InlineKeyboardButton(text="9 на 1 лист (A4)", callback_data="a4_9")
         ],
         [
-            KeyboardButton(text="📑 Объединить PDF"),
-            KeyboardButton(text="✂️ Разделить накладные")
+            InlineKeyboardButton(text="🖨️ А4 на термопринтер", callback_data="a4_thermal"),
+            InlineKeyboardButton(text="🖨️ Термопринтер", callback_data="thermal")
         ],
         [
-            KeyboardButton(text="🔍 Проверить коды"),
-            KeyboardButton(text="⚙️ Настройки")
+            InlineKeyboardButton(text="📑 Объединить PDF", callback_data="merge_pdf"),
+            InlineKeyboardButton(text="✂️ Разделить", callback_data="split_pdf")
         ],
         [
-            KeyboardButton(text="📖 Инструкция"),
-            KeyboardButton(text="🌐 Язык")
+            InlineKeyboardButton(text="🔍 Проверить коды", callback_data="check_codes"),
+            InlineKeyboardButton(text="⚙️ Настройки", callback_data="settings")
         ]
-    ],
-    resize_keyboard=True
+    ]
 )
